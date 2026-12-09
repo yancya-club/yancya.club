@@ -68,3 +68,31 @@ ruby test/events_test.rb
 
 「イベント予定」見出し直下のプレースホルダ表示、実施済みイベントの開催日降順、
 テンプレートに必要なセクションが揃っていることを検証する。
+
+## Dependabot の PR
+
+GitHub Actions の更新は Dependabot が週次で PR を出し、条件を満たすものだけ自動で merge される
+（`.github/workflows/dependabot-auto-merge.yml`）。
+
+| 守り | 中身 |
+|------|------|
+| commit SHA 固定 | ワークフローの `uses:` はタグではなく commit SHA で指定する。タグの付け替えで中身がすり替わらない |
+| cooldown | リリースから7日経っていない版は PR にしない（`.github/dependabot.yml`） |
+| 更新内容の判定 | 署名が検証された Dependabot の commit 1つだけで、全依存が patch / minor 更新のときだけ対象にする（`scripts/dependabot_auto_merge.rb`） |
+| 必須チェック | ruleset `require-link-check` が `link-checker` の成功を merge の条件にする。auto-merge はこれを待つ |
+
+major 更新と、条件から外れた PR は自動では merge されない。内容を確認して手で merge する。
+
+リポジトリ設定側の前提は次の2つ。どちらかが欠けると auto-merge は有効にならない。
+
+- Settings → General → **Allow auto-merge** が有効
+- main に必須ステータスチェックを課す ruleset がある（admin は bypass できるので、main への直接 push は従来どおり）
+
+### テスト
+
+```sh
+ruby test/dependabot_auto_merge_test.rb
+```
+
+patch / minor だけが対象になること、署名なし・作者違い・commit 追加・メタデータ欠落が
+すべて「merge しない」に倒れることを検証する。

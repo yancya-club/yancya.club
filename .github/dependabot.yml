@@ -11,3 +11,7 @@ updates:
     commit-message:
       prefix: "chore"
       include: "scope"
+    # リリース直後の版は取り込まない（侵害されたリリースが発覚・撤回されるまでの猶予）。
+    # セキュリティ更新には効かない
+    cooldown:
+      default-days: 7

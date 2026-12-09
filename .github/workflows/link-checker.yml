@@ -17,10 +17,10 @@ jobs:
       issues: write
     steps:
       - name: Checkout
-        uses: actions/checkout@v7
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
 
       - name: Link Checker
-        uses: lycheeverse/lychee-action@v2
+        uses: lycheeverse/lychee-action@e7477775783ea5526144ba13e8db5eec57747ce8 # v2.9.0
         with:
           # docsディレクトリ内の全HTMLファイルをチェック
           # --root-dir: href="/" のようなルート相対リンクを docs/ 基準で解決する
@@ -42,7 +42,7 @@ jobs:
 
       - name: Create Issue From File
         if: failure()
-        uses: peter-evans/create-issue-from-file@v6
+        uses: peter-evans/create-issue-from-file@fca9117c27cdc29c6c4db3b86c48e4115a786710 # v6.0.0
         with:
           title: リンク切れを検出しました
           content-filepath: ./lychee/out.md
