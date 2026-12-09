@@ -1,0 +1,62 @@
+name: Dependabot auto-merge
+
+# Dependabot の PR のうち patch / minor 更新だけを、必須チェックが通ったら自動で merge する。
+# 設計と前提は README の「Dependabot の PR」を参照。
+#
+# このジョブは main に書き込めるトークンを持つので、次を守る:
+# - `uses:` を置かない（Dependabot の PR が持ち込む未検証の action をここで動かさない）
+# - PR のコードを checkout しない。判定スクリプトは base ブランチ側のものを取得する
+# - PR 由来の値は `${{ }}` で run に直接展開せず、環境変数で渡す
+
+on:
+  pull_request:
+
+permissions: {}
+
+jobs:
+  auto-merge:
+    if: >-
+      github.event.pull_request.user.login == 'dependabot[bot]' &&
+      github.repository == 'yancya-club/yancya.club'
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+      pull-requests: write
+    env:
+      GH_TOKEN: ${{ github.token }}
+      REPO: ${{ github.repository }}
+      PR_NUMBER: ${{ github.event.pull_request.number }}
+      PR_URL: ${{ github.event.pull_request.html_url }}
+      HEAD_SHA: ${{ github.event.pull_request.head.sha }}
+      BASE_REF: ${{ github.event.pull_request.base.ref }}
+      BASE_SHA: ${{ github.event.pull_request.base.sha }}
+    steps:
+      - name: 更新内容を判定する
+        id: policy
+        run: |
+          set -euo pipefail
+          gh api "repos/$REPO/contents/scripts/dependabot_auto_merge.rb?ref=$BASE_SHA" \
+            -H "Accept: application/vnd.github.raw" > "$RUNNER_TEMP/dependabot_auto_merge.rb"
+          gh api "repos/$REPO/pulls/$PR_NUMBER/commits" > "$RUNNER_TEMP/commits.json"
+          ruby "$RUNNER_TEMP/dependabot_auto_merge.rb" < "$RUNNER_TEMP/commits.json" | tee -a "$GITHUB_STEP_SUMMARY"
+
+      # 必須ステータスチェックが無いと `gh pr merge --auto` は CI を待たずに即 merge してしまう
+      - name: base ブランチに必須ステータスチェックがあることを確認する
+        if: steps.policy.outputs.eligible == 'true'
+        run: |
+          set -euo pipefail
+          count="$(gh api "repos/$REPO/rules/branches/$BASE_REF" \
+            --jq '[.[] | select(.type == "required_status_checks")] | length')"
+          if [ "$count" -lt 1 ]; then
+            echo "::error::$BASE_REF に必須ステータスチェックが無いので auto-merge を有効にしない"
+            exit 1
+          fi
+
+      - name: auto-merge を有効にする
+        if: steps.policy.outputs.eligible == 'true'
+        run: gh pr merge --auto --merge --match-head-commit "$HEAD_SHA" "$PR_URL"
+
+      # 以前の push で有効になった auto-merge が残らないようにする（未設定ならエラーになるので無視する）
+      - name: auto-merge を解除する
+        if: steps.policy.outputs.eligible != 'true'
+        run: gh pr merge --disable-auto "$PR_URL" || true
