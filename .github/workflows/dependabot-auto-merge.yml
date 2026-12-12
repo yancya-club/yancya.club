@@ -41,14 +41,15 @@ jobs:
           ruby "$RUNNER_TEMP/dependabot_auto_merge.rb" < "$RUNNER_TEMP/commits.json" | tee -a "$GITHUB_STEP_SUMMARY"
 
       # 必須ステータスチェックが無いと `gh pr merge --auto` は CI を待たずに即 merge してしまう
-      - name: base ブランチに必須ステータスチェックがあることを確認する
+      - name: base ブランチで link-checker が必須であることを確認する
         if: steps.policy.outputs.eligible == 'true'
         run: |
           set -euo pipefail
-          count="$(gh api "repos/$REPO/rules/branches/$BASE_REF" \
-            --jq '[.[] | select(.type == "required_status_checks")] | length')"
-          if [ "$count" -lt 1 ]; then
-            echo "::error::$BASE_REF に必須ステータスチェックが無いので auto-merge を有効にしない"
+          gh api "repos/$REPO/contents/scripts/require_link_checker.jq?ref=$BASE_SHA" \
+            -H "Accept: application/vnd.github.raw" > "$RUNNER_TEMP/require_link_checker.jq"
+          gh api "repos/$REPO/rules/branches/$BASE_REF" > "$RUNNER_TEMP/rules.json"
+          if ! jq -e -f "$RUNNER_TEMP/require_link_checker.jq" "$RUNNER_TEMP/rules.json"; then
+            echo "::error::$BASE_REF の必須チェックに link-checker を確認できないので auto-merge を有効にしない"
             exit 1
           fi
 
