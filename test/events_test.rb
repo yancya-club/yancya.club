@@ -1,6 +1,7 @@
 # frozen_string_literal: true
 
 require "minitest/autorun"
+require "date"
 
 class EventsTest < Minitest::Test
   REPO_ROOT = File.expand_path("..", __dir__)
@@ -40,7 +41,7 @@ class EventsTest < Minitest::Test
   end
 
   def test_events_index_links_to_birthday_2026
-    assert_includes planned_section, %(href="birthday/2026"), "生誕2026 へのリンクが無い"
+    assert_equal 1, (planned_section + completed_section).scan(%(href="birthday/2026")).size
   end
 
   def test_birthday_2026_page_has_image_and_details
@@ -75,9 +76,17 @@ class EventsTest < Minitest::Test
   def test_events_index_completed_events_are_in_descending_date_order
     section = completed_section
 
-    dates = section.scan(%r{href="(?:birthday|bounen|coffee|mujinto)/(\d{4})}).flatten.map(&:to_i)
+    links = section.scan(/<a\b[^>]*>/)
+    refute_empty links
+    dates = links.map do |link|
+      date = link[/data-date="([^"]+)"/, 1]
+      # 忘年会2022は開催年のみ記録されている。
+      next date if date == "2022" && link.include?('href="bounen/2022"')
 
-    assert_operator dates.length, :>, 0, "実施済みイベントの年が抽出できない"
+      assert_match(/\A\d{4}-\d{2}-\d{2}\z/, date, link)
+      Date.iso8601(date)
+      date
+    end
     assert_equal dates.sort.reverse, dates, "実施済みイベントが開催日降順になっていない"
   end
 
