@@ -47,9 +47,11 @@ module NewSeason
 
     <<~HTML
       <!DOCTYPE html>
+      <html lang="ja">
 
       <head>
         <meta charset="utf-8">
+        <meta name="viewport" content="width=device-width, initial-scale=1">
         <title>やんちゃクラブ#{from}-#{to}</title>
         <link rel="stylesheet" type="text/css" href="../css/yancya-club-thumbnail.css">
       </head>
@@ -59,6 +61,8 @@ module NewSeason
       #{lines.join("\n")}
         </div>
       </body>
+
+      </html>
     HTML
   end
 
