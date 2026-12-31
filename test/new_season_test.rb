@@ -18,9 +18,11 @@ class NewSeasonTest < Minitest::Test
 
       expected = <<~HTML
         <!DOCTYPE html>
+        <html lang="ja">
 
         <head>
           <meta charset="utf-8">
+          <meta name="viewport" content="width=device-width, initial-scale=1">
           <title>やんちゃクラブ1701-1800</title>
           <link rel="stylesheet" type="text/css" href="../css/yancya-club-thumbnail.css">
         </head>
@@ -32,6 +34,8 @@ class NewSeasonTest < Minitest::Test
             <div><img src="./yancya-club-1701-1800.003.jpeg" alt="やんちゃクラブ #1703 サムネイル" decoding="async" /></div>
           </div>
         </body>
+
+        </html>
       HTML
 
       assert_equal expected, NewSeason.index_html(dir)
